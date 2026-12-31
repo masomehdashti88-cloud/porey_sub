@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marz Sub | مدیریت اشتراک و کانفیگ‌ها</title>
+
+    <!-- فونت فارسی Vazirmatn -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 0 3px rgba(0, 0, 0, 0.02)',
+                        'soft-dark': '0 4px 24px -2px rgba(0, 0, 0, 0.45), 0 0 3px rgba(255, 255, 255, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- آیکون‌های Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- کتابخانه QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* اسکرول‌بار سفارشی */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.65);
+        }
+        /* انیمیشن نمودار دایره‌ای */
+        .donut-ring {
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        /* بلور پس‌زمینه مودال‌ها */
+        .modal-backdrop {
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        /* انیمیشن توست */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-show {
+            animation: slideUpFade 0.25s ease-out forwards;
+        }
+        .dir-ltr {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+    </style>
+</head>
+<body class="bg-[#f4f6fb] text-slate-800 dark:bg-[#0b1120] dark:text-slate-100 min-h-screen transition-colors duration-300 pb-20">
+
+    <!-- نوار ابزار شناور بالای صفحه -->
+    <nav class="sticky top-0 z-30 bg-[#f4f6fb]/80 dark:bg-[#0b1120]/80 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/60">
+        <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <!-- دکمه تغییر تم -->
+            <button id="themeToggleBtn" type="button" aria-label="تغییر تم"
+                class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-center text-slate-600 dark:text-amber-400 hover:scale-105 active:scale-95 transition-all">
+                <i data-lucide="moon" id="moonIcon" class="w-4 h-4"></i>
+                <i data-lucide="sun" id="sunIcon" class="w-4 h-4 hidden"></i>
+            </button>
+
+            <!-- دکمه‌های مدیریت و اشتراک‌گذاری -->
+            <div class="flex items-center gap-2">
+                <!-- دکمه لینک اشتراک / خروجی v2box -->
+                <button id="openSubLinkBtn" type="button"
+                    class="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all active:scale-95">
+                    <i data-lucide="share-2" class="w-4 h-4 text-indigo-500"></i>
+                    <span>لینک اشتراک</span>
+                </button>
+
+                <!-- دکمه تنظیمات (فقط برای مدیر) -->
+                <button id="openSettingsBtn" type="button"
+                    class="admin-only hidden h-10 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all active:scale-95">
+                    <i data-lucide="settings" class="w-4 h-4 text-purple-500"></i>
+                    <span class="hidden sm:inline">تنظیمات</span>
+                </button>
+
+                <!-- دکمه ورود / خروج مدیر -->
+                <button id="adminToggleBtn" type="button"
+                    class="h-10 px-3.5 rounded-xl bg-gradient-to-l from-indigo-500 to-purple-600 text-white shadow-sm flex items-center gap-1.5 text-xs font-bold hover:opacity-95 transition-all active:scale-95">
+                    <i data-lucide="lock" id="adminLockIcon" class="w-4 h-4"></i>
+                    <span id="adminBtnText">ورود مدیر</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- کانتینر اصلی -->
+    <main class="max-w-2xl mx-auto px-4 pt-6 space-y-5">
+
+        <!-- بنر اطلاع‌رسانی حالت مهمان / نمایش از روی لینک اشتراک -->
+        <div id="sharedBanner" class="hidden rounded-2xl p-3.5 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/30 flex items-center justify-between gap-3 text-xs text-indigo-700 dark:text-indigo-300">
+            <div class="flex items-center gap-2">
+                <i data-lucide="info" class="w-4 h-4 flex-shrink-0"></i>
+                <span>شما در حال مشاهده یک لینک اشتراک‌گذاری‌شده (حالت مهمان) هستید.</span>
+            </div>
+            <button type="button" onclick="resetToLocalData()" class="font-bold underline hover:opacity-80 flex-shrink-0">بازگشت به دیتای من</button>
+        </div>
+
+        <!-- ۱. هدر اصلی اشتراک -->
+        <header class="flex flex-col items-center text-center pt-2 pb-1">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/30 flex items-center justify-center mb-3.5 ring-4 ring-indigo-500/10">
+                <i data-lucide="shield-check" class="w-8 h-8 text-white"></i>
+            </div>
+            <h1 id="subTitleDisplay" class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Marz Sub</h1>
+            <p class="text-[11px] font-semibold text-slate-400 tracking-widest uppercase mt-0.5">Subscription Dashboard</p>
+
+            <div id="statusBadge" class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold border">
+                <span id="statusDot" class="w-2 h-2 rounded-full"></span>
+                <span id="statusText">فعال (Active)</span>
+            </div>
+        </header>
+
+        <!-- ۲. کارت مصرف ترافیک -->
+        <section class="bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-slate-200/70 dark:border-slate-700/60 shadow-soft dark:shadow-soft-dark transition-colors">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                    <span>مصرف ترافیک (TRAFFIC USAGE)</span>
+                </div>
+                <span id="percentBadge" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-0.5 rounded-lg">0%</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+                <!-- نمودار دایره‌ای -->
+                <div class="relative w-32 h-32 flex-shrink-0 flex items-center justify-center">
+                    <svg class="w-full h-full" viewBox="0 0 120 120">
+                        <defs>
+                            <linearGradient id="donutGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#6366f1" />
+                                <stop offset="100%" stop-color="#a855f7" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="60" cy="60" r="50" fill="none" class="stroke-slate-100 dark:stroke-slate-700" stroke-width="10"></circle>
+                        <circle id="donutProgress" cx="60" cy="60" r="50" fill="none" stroke="url(#donutGradient)" stroke-width="10" stroke-linecap="round"
+                            stroke-dasharray="314.16" stroke-dashoffset="314.16" class="donut-ring"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span id="percentText" class="text-2xl font-extrabold text-slate-900 dark:text-white leading-none">0%</span>
+                        <span class="text-[11px] font-medium text-slate-400 mt-1">مصرف‌شده</span>
+                    </div>
+                </div>
+
+                <!-- آمار دانلود، آپلود و باقی‌مانده -->
+                <div class="flex-1 w-full space-y-3.5 text-sm">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                            <i data-lucide="arrow-down-circle" class="w-4 h-4 text-emerald-500"></i>
+                            <span>دانلود (Download)</span>
+                        </div>
+                        <span id="downloadText" class="font-bold text-slate-900 dark:text-white dir-ltr">0 GB</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                            <i data-lucide="arrow-up-circle" class="w-4 h-4 text-sky-500"></i>
+                            <span>آپلود (Upload)</span>
+                        </div>
+                        <span id="uploadText" class="font-bold text-slate-900 dark:text-white dir-ltr">0 GB</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-700/60">
+                        <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-500"></i>
+                            <span>باقی‌مانده (Remaining)</span>
+                        </div>
+                        <span id="remainingText" class="font-bold text-indigo-600 dark:text-indigo-400 dir-ltr">0 GB</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- نوار پیشرفت خطی -->
+            <div class="mt-6 w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div id="linearProgress" class="h-full rounded-full bg-gradient-to-l from-indigo-500 to-purple-600 transition-all duration-700" style="width: 0%"></div>
+            </div>
+        </section>
+
+        <!-- ۳. کارت جزئیات اشتراک -->
+        <section class="bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-slate-200/70 dark:border-slate-700/60 shadow-soft dark:shadow-soft-dark transition-colors">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-5">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+                <span>جزئیات اشتراک (DETAILS)</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <!-- تاریخ انقضا -->
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/50 space-y-1">
+                    <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                        <span>تاریخ انقضا (Expires)</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="expiresText" class="text-sm font-bold text-slate-900 dark:text-white dir-ltr">-</span>
+                        <span id="daysLeftBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold">0 روز</span>
+                    </div>
+                </div>
+
+                <!-- آخرین آنلاین -->
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/50 space-y-1">
+                    <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                        <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                        <span>آخرین آنلاین (Last online)</span>
+                    </div>
+                    <div id="lastOnlineText" class="text-sm font-bold text-slate-900 dark:text-white">Never</div>
+                </div>
+
+                <!-- حجم کل -->
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/50 space-y-1">
+                    <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        <span>حجم کل (Total limit)</span>
+                    </div>
+                    <div id="totalLimitText" class="text-sm font-bold text-slate-900 dark:text-white dir-ltr">0 GB</div>
+                </div>
+
+                <!-- مجموع مصرف -->
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/50 space-y-1">
+                    <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+                        <span>مجموع مصرف‌شده (Used)</span>
+                    </div>
+                    <div id="usedText" class="text-sm font-bold text-slate-900 dark:text-white dir-ltr">0 GB</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ۴. کارت لیست کانفیگ‌ها -->
+        <section class="bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-slate-200/70 dark:border-slate-700/60 shadow-soft dark:shadow-soft-dark transition-colors">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    <i data-lucide="link" class="w-4 h-4"></i>
+                    <span>کانفیگ‌ها (<span id="configCount">0</span>)</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="copyAllBtn" type="button"
+                        class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>کپی همه</span>
+                    </button>
+
+                    <!-- دکمه افزودن کانفیگ (فقط برای مدیر) -->
+                    <button id="openAddConfigBtn" type="button"
+                        class="admin-only hidden px-3.5 py-1.5 rounded-xl bg-gradient-to-l from-indigo-500 to-purple-600 hover:opacity-95 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all active:scale-95">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>افزودن کانفیگ</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- لیست کانفیگ‌ها -->
+            <div id="configsList" class="space-y-3"></div>
+
+            <!-- حالت خالی -->
+            <div id="emptyState" class="hidden py-10 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-400 mb-3">
+                    <i data-lucide="inbox" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">هنوز کانفیگی ثبت نشده است</p>
+                <p class="text-xs text-slate-400 mt-1">مدیر می‌تواند از طریق دکمه «ورود مدیر» کانفیگ‌های جدید را اضافه کند.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================== مودال‌ها ===================== -->
+
+    <!-- مودال ۱: ورود مدیر -->
+    <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-xs rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-indigo-500"></i>
+                    ورود به پنل مدیر
+                </h3>
+                <button type="button" onclick="closeModal('adminLoginModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="adminLoginForm" class="p-5 space-y-4">
+                <div>
+                    <label for="adminPasswordInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">رمز عبور مدیر</label>
+                    <input id="adminPasswordInput" type="password" dir="ltr" placeholder="••••" autofocus
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center text-sm tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <p class="text-[11px] text-slate-400 mt-1.5 text-center">رمز پیش‌فرض: <code class="font-bold text-indigo-500">1234</code></p>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-l from-indigo-500 to-purple-600 text-white text-xs font-bold shadow-sm hover:opacity-95 transition-all">تأیید و ورود</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال ۲: تنظیمات اشتراک (فقط مدیر) -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between flex-shrink-0">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="settings" class="w-4 h-4 text-purple-500"></i>
+                    تنظیمات اشتراک و مدیریت
+                </h3>
+                <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="settingsForm" class="p-6 space-y-4 text-xs overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">نام اشتراک</label>
+                        <input id="setSubTitle" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">وضعیت اشتراک</label>
+                        <select id="setStatus" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="active">فعال (Active)</option>
+                            <option value="limited">محدود شده (Limited)</option>
+                            <option value="expired">منقضی شده (Expired)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">حجم کل (GB)</label>
+                        <input id="setTotal" type="number" step="0.01" min="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white dir-ltr focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">دانلود (GB)</label>
+                        <input id="setDownload" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white dir-ltr focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">آپلود (GB)</label>
+                        <input id="setUpload" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white dir-ltr focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">تاریخ انقضا (میلادی)</label>
+                        <input id="setExpiresDate" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white dir-ltr focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">آخرین آنلاین</label>
+                        <input id="setLastOnline" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">رمز عبور مدیر جدید</label>
+                        <input id="setAdminPass" type="text" dir="ltr" placeholder="برای تغییر وارد کنید" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- بخش بکاپ JSON -->
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+                    <p class="font-bold text-slate-700 dark:text-slate-200 mb-2">پشتیبان‌گیری و بازیابی (JSON Backup)</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="exportJSON()"
+                            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 transition-all">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>دانلود بکاپ JSON</span>
+                        </button>
+                        <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 transition-all">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>بازیابی از JSON</span>
+                            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden">
+                        </label>
+                        <button type="button" id="clearAllConfigsBtn" class="mr-auto text-rose-500 hover:text-rose-600 font-semibold">حذف همه کانفیگ‌ها</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+                    <button type="button" onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-xl font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">انصراف</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-l from-indigo-500 to-purple-600 text-white font-bold shadow-sm hover:opacity-95">ذخیره تغییرات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال ۳: افزودن کانفیگ (فقط مدیر) -->
+    <div id="addConfigModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">افزودن کانفیگ جدید</h3>
+                <button type="button" onclick="closeModal('addConfigModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="configInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">لینک کانفیگ‌ها (هر کدام در یک خط)</label>
+                    <textarea id="configInput" rows="6" dir="ltr" placeholder="vless://...&#10;vmess://...&#10;trojan://...&#10;ss://..."
+                        class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                    <p class="text-[11px] text-slate-400 mt-1.5">پشتیبانی از تشخیص خودکار پروتکل (VLESS, VMESS, Trojan, SS) و شبکه (WS, gRPC, TCP, Reality).</p>
+                </div>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeModal('addConfigModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">انصراف</button>
+                    <button id="saveConfigsBtn" type="button" class="px-5 py-2 rounded-xl bg-gradient-to-l from-indigo-500 to-purple-600 text-white text-xs font-bold shadow-sm hover:opacity-95 active:scale-95 transition-all">افزودن به لیست</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال ۴: لینک اشتراک و خروجی v2box -->
+    <div id="subLinkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between flex-shrink-0">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="share-2" class="w-4 h-4 text-indigo-500"></i>
+                    لینک اشتراک (Sub Link) و خروجی v2box
+                </h3>
+                <button type="button" onclick="closeModal('subLinkModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5 text-xs overflow-y-auto">
+
+                <!-- ۱. خروجی استاندارد Base64 برای v2box -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/60 space-y-3">
+                    <div class="flex items-center gap-2 font-bold text-slate-800 dark:text-white text-sm">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-emerald-500"></i>
+                        خروجی استاندارد v2box / v2rayNG / Streisand
+                    </div>
+                    <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
+                        اپلیکیشن‌هایی مانند <strong>v2box</strong> برای دریافت خودکار کانفیگ‌ها به یک فایل متنی خام کدگذاری‌شده با <strong>Base64</strong> نیاز دارند. می‌توانید متن خام را کپی کنید یا فایل <code>sub.txt</code> را دانلود نمایید.
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="copyBase64Sub()"
+                            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            کپی متن خام Base64
+                        </button>
+                        <button type="button" onclick="downloadSubTxt()"
+                            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            دانلود فایل sub.txt
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ۲. لینک اشتراک صفحه (Shareable URL) -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/60 space-y-3">
+                    <div class="flex items-center gap-2 font-bold text-slate-800 dark:text-white text-sm">
+                        <i data-lucide="globe" class="w-4 h-4 text-indigo-500"></i>
+                        لینک اشتراک صفحه (Shareable URL)
+                    </div>
+                    <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
+                        این لینک کل تنظیمات (حجم، تاریخ انقضا) و کانفیگ‌های شما را داخل خودش ذخیره می‌کند. کاربر عادی با باز کردن آن، فقط صفحه نمایش را <strong>بدون دسترسی مدیر</strong> می‌بیند.
+                    </p>
+                    <button type="button" onclick="copyShareableUrl()"
+                        class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-l from-indigo-500 to-purple-600 hover:opacity-95 text-white font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                        کپی لینک اشتراک صفحه (Shareable URL)
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال ۵: نمایش QR Code کانفیگ -->
+    <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-xs rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden text-center">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[200px]" id="qrTitle">QR Code</h3>
+                <button type="button" onclick="closeModal('qrModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 flex flex-col items-center gap-4">
+                <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+                    <div id="qrcodeContainer" class="flex items-center justify-center"></div>
+                </div>
+                <button id="qrCopyBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-white text-xs font-bold transition-all">کپی لینک کانفیگ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نوتیفیکیشن توست -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMessage">انجام شد!</span>
+    </div>
+
+    <script>
+        // کلیدهای localStorage
+        const STORAGE_KEY_SETTINGS = 'marz_sub_v2_settings';
+        const STORAGE_KEY_CONFIGS = 'marz_sub_v2_configs';
+        const STORAGE_KEY_THEME = 'marz_sub_v2_theme';
+        const STORAGE_KEY_ADMIN_PASS = 'marz_sub_v2_admin_pass';
+
+        // داده‌های پیش‌فرض
+        const defaultSettings = {
+            title: 'Marz Sub',
+            status: 'active', // active | limited | expired
+            totalGB: 50.00,
+            downloadGB: 18.45,
+            uploadGB: 2.15,
+            expiresDate: getFutureDateISO(30),
+            lastOnline: 'آنلاین'
+        };
+
+        const defaultConfigs = [
+            {
+                id: 'c_demo_1',
+                uri: 'vless://a1b2c3d4-e5f6-7890-1234-567890abcdef@de1.example.com:443?type=ws&security=tls&path=%2Fws#%F0%9F%87%A9%F0%9F%87%AA%20%D8%A2%D9%84%D9%85%D8%A7%D9%86%201%20-%20WS%20TLS'
+            },
+            {
+                id: 'c_demo_2',
+                uri: 'vless://b2c3d4e5-f6a7-8901-2345-67890abcdef1@nl1.example.com:443?type=grpc&security=reality&sni=google.com#%F0%9F%87%B3%F0%9F%87%B1%20%D9%87%D9%84%D9%86%D8%AF%20-%20Reality%20gRPC'
+            },
+            {
+                id: 'c_demo_3',
+                uri: 'trojan://mypassword123@fi1.example.com:443?type=tcp&security=tls#%F0%9F%87%AB%F0%9F%87%AE%20%D9%81%D9%86%D9%84%D8%A7%D9%86%D8%AF%20-%20Trojan%20TCP'
+            }
+        ];
+
+        // وضعیت برنامه
+        let isAdmin = false;
+        let isSharedView = false;
+        let settings = { ...defaultSettings };
+        let configs = [...defaultConfigs];
+        let currentQrUri = '';
+
+        // تولید تاریخ آینده به فرمت YYYY-MM-DD
+        function getFutureDateISO(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        // رمزگذاری / رمزگشایی ایمن UTF-8 با Base64
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            bytes.forEach(b => binary += String.fromCharCode(b));
+            return btoa(binary);
+        }
+
+        function base64ToUtf8(b64) {
+            const binary = atob(b64);
+            const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+            return new TextDecoder().decode(bytes);
+        }
+
+        // بارگذاری داده‌ها (ابتدا چک کردن Hash URL برای لینک اشتراک‌گذاری‌شده)
+        function initData() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#sub=')) {
+                try {
+                    const encoded = hash.slice(5);
+                    const payload = JSON.parse(base64ToUtf8(encoded));
+                    if (payload && payload.settings && Array.isArray(payload.configs)) {
+                        settings = { ...defaultSettings, ...payload.settings };
+                        configs = payload.configs;
+                        isSharedView = true;
+                        document.getElementById('sharedBanner').classList.remove('hidden');
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('Invalid share hash', err);
+                }
+            }
+            loadLocalData();
+        }
+
+        function loadLocalData() {
+            try {
+                const s = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                settings = s ? { ...defaultSettings, ...JSON.parse(s) } : { ...defaultSettings };
+            } catch {
+                settings = { ...defaultSettings };
+            }
+            try {
+                const c = localStorage.getItem(STORAGE_KEY_CONFIGS);
+                configs = c ? JSON.parse(c) : [...defaultConfigs];
+            } catch {
+                configs = [...defaultConfigs];
+            }
+        }
+
+        function saveLocalData() {
+            if (isSharedView) return; // در حالت نمایش لینک اشتراک‌گذاری‌شده روی دیتای محلی بازنویسی نشود
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            localStorage.setItem(STORAGE_KEY_CONFIGS, JSON.stringify(configs));
+        }
+
+        function resetToLocalData() {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            isSharedView = false;
+            document.getElementById('sharedBanner').classList.add('hidden');
+            loadLocalData();
+            renderAll();
+            showToast('اطلاعات محلی شما بارگذاری شد');
+        }
+
+        function getAdminPassword() {
+            return localStorage.getItem(STORAGE_KEY_ADMIN_PASS) || '1234';
+        }
+
+        // به‌روزرسانی وضعیت نمایش دکمه‌های مدیر
+        function updateAdminUI() {
+            const adminElements = document.querySelectorAll('.admin-only');
+            adminElements.forEach(el => {
+                if (isAdmin) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+            const btnText = document.getElementById('adminBtnText');
+            const lockIcon = document.getElementById('adminLockIcon');
+            if (isAdmin) {
+                btnText.textContent = 'خروج مدیر';
+                lockIcon.setAttribute('data-lucide', 'unlock');
+            } else {
+                btnText.textContent = 'ورود مدیر';
+                lockIcon.setAttribute('data-lucide', 'lock');
+            }
+            lucide.createIcons();
+            renderConfigs();
+        }
+
+        // فرمت‌دهی حجم (GB / MB / B)
+        function formatGB(gb) {
+            const val = Number(gb) || 0;
+            if (val <= 0) return '0 B';
+            if (val < 0.01) return (val * 1024).toFixed(1) + ' MB';
+            return val.toFixed(2) + ' GB';
+        }
+
+        // محاسبه روزهای باقی‌مانده از تاریخ انقضا
+        function calculateDaysLeft(dateStr) {
+            if (!dateStr) return 0;
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            const exp = new Date(dateStr);
+            if (isNaN(exp.getTime())) return 0;
+            exp.setHours(0, 0, 0, 0);
+            const diff = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+            return diff;
+        }
+
+        // تجزیه لینک کانفیگ
+        function parseConfigURI(uri) {
+            const trimmed = String(uri || '').trim();
+            let protocol = 'OTHER';
+            let network = '';
+            let name = 'کانفیگ بدون نام';
+            let protoColor = 'bg-slate-500';
+            let letter = 'C';
+
+            if (/^vless:\/\//i.test(trimmed)) {
+                protocol = 'VLESS';
+                protoColor = 'bg-blue-500';
+                letter = 'V';
+            } else if (/^vmess:\/\//i.test(trimmed)) {
+                protocol = 'VMESS';
+                protoColor = 'bg-purple-500';
+                letter = 'M';
+            } else if (/^trojan:\/\//i.test(trimmed)) {
+                protocol = 'TROJAN';
+                protoColor = 'bg-emerald-500';
+                letter = 'T';
+            } else if (/^ss:\/\//i.test(trimmed)) {
+                protocol = 'SS';
+                protoColor = 'bg-amber-500';
+                letter = 'S';
+            }
+
+            const hashIndex = trimmed.indexOf('#');
+            if (hashIndex !== -1) {
+                try {
+                    name = decodeURIComponent(trimmed.substring(hashIndex + 1));
+                } catch {
+                    name = trimmed.substring(hashIndex + 1);
+                }
+            }
+
+            if (protocol === 'VMESS') {
+                try {
+                    const b64 = trimmed.replace(/^vmess:\/\//i, '').split('#')[0];
+                    const json = JSON.parse(base64ToUtf8(b64));
+                    if (json.ps) name = json.ps;
+                    if (json.net) network = json.net.toUpperCase();
+                } catch {}
+            } else {
+                const lower = trimmed.toLowerCase();
+                if (lower.includes('type=ws')) network = 'WS';
+                else if (lower.includes('type=grpc')) network = 'gRPC';
+                else if (lower.includes('security=reality')) network = 'Reality';
+                else if (lower.includes('type=tcp')) network = 'TCP';
+                else if (lower.includes('type=httpupgrade')) network = 'HTTPUpgrade';
+                else if (lower.includes('type=xhttp')) network = 'xHTTP';
+            }
+
+            return { protocol, network, name, protoColor, letter };
+        }
+
+        // رندر کارت آمار و وضعیت
+        function renderStats() {
+            const download = Math.max(0, Number(settings.downloadGB) || 0);
+            const upload = Math.max(0, Number(settings.uploadGB) || 0);
+            const used = download + upload;
+            const total = Math.max(0.01, Number(settings.totalGB) || 0.01);
+            const remaining = Math.max(0, total - used);
+            const percent = Math.min(100, Math.round((used / total) * 100));
+
+            document.getElementById('subTitleDisplay').textContent = settings.title || 'Marz Sub';
+            document.getElementById('percentText').textContent = percent + '%';
+            document.getElementById('percentBadge').textContent = percent + '% مصرف';
+            document.getElementById('downloadText').textContent = formatGB(download);
+            document.getElementById('uploadText').textContent = formatGB(upload);
+            document.getElementById('remainingText').textContent = formatGB(remaining);
+            document.getElementById('totalLimitText').textContent = formatGB(total);
+            document.getElementById('usedText').textContent = formatGB(used);
+            document.getElementById('lastOnlineText').textContent = settings.lastOnline || 'Never';
+
+            // وضعیت اشتراک
+            const badge = document.getElementById('statusBadge');
+            const dot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            badge.className = 'mt-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold border ';
+            dot.className = 'w-2 h-2 rounded-full ';
+
+            if (settings.status === 'expired') {
+                badge.className += 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400';
+                dot.className += 'bg-rose-500';
+                statusText.textContent = 'منقضی شده (Expired)';
+            } else if (settings.status === 'limited') {
+                badge.className += 'bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400';
+                dot.className += 'bg-amber-500';
+                statusText.textContent = 'محدود شده (Limited)';
+            } else {
+                badge.className += 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400';
+                dot.className += 'bg-emerald-500 animate-pulse';
+                statusText.textContent = 'فعال (Active)';
+            }
+
+            // تاریخ انقضا و روزهای باقی‌مانده
+            const daysLeft = calculateDaysLeft(settings.expiresDate);
+            document.getElementById('expiresText').textContent = settings.expiresDate || '-';
+            const daysBadge = document.getElementById('daysLeftBadge');
+            if (daysLeft < 0) {
+                daysBadge.textContent = 'منقضی شده';
+                daysBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400';
+            } else if (daysLeft <= 5) {
+                daysBadge.textContent = daysLeft + ' روز مانده';
+                daysBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400';
+            } else {
+                daysBadge.textContent = daysLeft + ' روز مانده';
+                daysBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+            }
+
+            // نمودار دایره‌ای و نوار خطی
+            const circumference = 314.16;
+            const offset = circumference - (percent / 100) * circumference;
+            document.getElementById('donutProgress').style.strokeDashoffset = offset;
+            document.getElementById('linearProgress').style.width = percent + '%';
+        }
+
+        // رندر لیست کانفیگ‌ها
+        function renderConfigs() {
+            const listEl = document.getElementById('configsList');
+            const emptyEl = document.getElementById('emptyState');
+            document.getElementById('configCount').textContent = configs.length;
+
+            if (configs.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            listEl.innerHTML = configs.map(item => {
+                const info = parseConfigURI(item.uri);
+                const netBadge = info.network
+                    ? `<span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-bold">${escapeHtml(info.network)}</span>`
+                    : '';
+                const deleteBtn = isAdmin
+                    ? `<button type="button" onclick="deleteConfig('${item.id}')" title="حذف کانفیگ"
+                            class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-rose-500 hover:border-rose-300 transition-all active:scale-95">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                       </button>`
+                    : '';
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/60 hover:border-indigo-300 dark:hover:border-indigo-500/50 transition-all">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-10 h-10 rounded-xl bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-sm font-extrabold text-indigo-600 dark:text-indigo-400 flex-shrink-0">
+                                ${info.letter}
+                            </div>
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-md ${info.protoColor} text-white text-[10px] font-bold">${info.protocol}</span>
+                                    ${netBadge}
+                                </div>
+                                <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 truncate" title="${escapeHtml(info.name)}">
+                                    ${escapeHtml(info.name)}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <button type="button" onclick="copyText('${escapeForJS(item.uri)}', 'کانفیگ کپی شد!')" title="کپی کانفیگ"
+                                class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all active:scale-95">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="showQR('${item.id}')" title="نمایش QR Code"
+                                class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all active:scale-95">
+                                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                            </button>
+                            ${deleteBtn}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderAll() {
+            renderStats();
+            renderConfigs();
+        }
+
+        // توابع امنیتی Escape
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+        function escapeForJS(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+        }
+
+        // کپی در کلیپ‌بورد (سازگار با iFrame)
+        function copyText(text, msg = 'کپی شد!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+            } catch {
+                showToast('خطا در کپی کردن');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // خروجی Base64 برای v2box
+        function getBase64Subscription() {
+            const raw = configs.map(c => c.uri).join('\n');
+            return utf8ToBase64(raw);
+        }
+
+        function copyBase64Sub() {
+            if (configs.length === 0) return showToast('کانفیگی برای خروجی وجود ندارد');
+            copyText(getBase64Subscription(), 'متن خام Base64 کپی شد!');
+        }
+
+        function downloadSubTxt() {
+            if (configs.length === 0) return showToast('کانفیگی برای دانلود وجود ندارد');
+            const content = getBase64Subscription();
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sub.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('فایل sub.txt دانلود شد!');
+        }
+
+        function copyShareableUrl() {
+            const payload = { settings, configs };
+            const encoded = utf8ToBase64(JSON.stringify(payload));
+            const baseUrl = window.location.href.split('#')[0];
+            const shareUrl = `${baseUrl}#sub=${encoded}`;
+            copyText(shareUrl, 'لینک اشتراک صفحه کپی شد!');
+        }
+
+        // خروجی و بازیابی JSON
+        function exportJSON() {
+            const data = JSON.stringify({ settings, configs }, null, 2);
+            const blob = new Blob([data], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `marz-sub-backup-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('فایل بکاپ JSON دانلود شد');
+        }
+
+        // نوتیفیکیشن توست
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex', 'toast-show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex', 'toast-show');
+            }, 2400);
+        }
+
+        // کنترل مودال‌ها
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        // نمایش QR Code
+        function showQR(id) {
+            const item = configs.find(c => c.id === id);
+            if (!item) return;
+            currentQrUri = item.uri;
+            const info = parseConfigURI(item.uri);
+            document.getElementById('qrTitle').textContent = info.name;
+            const container = document.getElementById('qrcodeContainer');
+            container.innerHTML = '';
+            new QRCode(container, {
+                text: item.uri,
+                width: 200,
+                height: 200,
+                colorDark: '#0f172a',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            openModal('qrModal');
+        }
+
+        // حذف کانفیگ
+        function deleteConfig(id) {
+            if (!isAdmin) return;
+            configs = configs.filter(c => c.id !== id);
+            saveLocalData();
+            renderConfigs();
+            showToast('کانفیگ حذف شد');
+        }
+
+        // مدیریت تم تاریک/روشن
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const sun = document.getElementById('sunIcon');
+            const moon = document.getElementById('moonIcon');
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                html.classList.remove('light');
+                sun.classList.remove('hidden');
+                moon.classList.add('hidden');
+            } else {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                sun.classList.add('hidden');
+                moon.classList.remove('hidden');
+            }
+            localStorage.setItem(STORAGE_KEY_THEME, theme);
+        }
+
+        // رویدادها (Event Listeners)
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+            applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+        });
+
+        document.getElementById('adminToggleBtn').addEventListener('click', () => {
+            if (isAdmin) {
+                isAdmin = false;
+                updateAdminUI();
+                showToast('از حالت مدیر خارج شدید');
+            } else {
+                document.getElementById('adminPasswordInput').value = '';
+                openModal('adminLoginModal');
+            }
+        });
+
+        document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('adminPasswordInput').value;
+            if (input === getAdminPassword()) {
+                isAdmin = true;
+                closeModal('adminLoginModal');
+                updateAdminUI();
+                showToast('خوش آمدید! حالت مدیر فعال شد');
+            } else {
+                showToast('رمز عبور اشتباه است!');
+            }
+        });
+
+        document.getElementById('openSubLinkBtn').addEventListener('click', () => openModal('subLinkModal'));
+
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+            if (!isAdmin) return;
+            document.getElementById('setSubTitle').value = settings.title || '';
+            document.getElementById('setStatus').value = settings.status || 'active';
+            document.getElementById('setTotal').value = settings.totalGB;
+            document.getElementById('setDownload').value = settings.downloadGB;
+            document.getElementById('setUpload').value = settings.uploadGB;
+            document.getElementById('setExpiresDate').value = settings.expiresDate || '';
+            document.getElementById('setLastOnline').value = settings.lastOnline || '';
+            document.getElementById('setAdminPass').value = '';
+            openModal('settingsModal');
+        });
+
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!isAdmin) return;
+            settings.title = document.getElementById('setSubTitle').value.trim() || 'Marz Sub';
+            settings.status = document.getElementById('setStatus').value;
+            settings.totalGB = parseFloat(document.getElementById('setTotal').value) || 0.01;
+            settings.downloadGB = parseFloat(document.getElementById('setDownload').value) || 0;
+            settings.uploadGB = parseFloat(document.getElementById('setUpload').value) || 0;
+            settings.expiresDate = document.getElementById('setExpiresDate').value;
+            settings.lastOnline = document.getElementById('setLastOnline').value.trim() || 'Never';
+
+            const newPass = document.getElementById('setAdminPass').value.trim();
+            if (newPass) {
+                localStorage.setItem(STORAGE_KEY_ADMIN_PASS, newPass);
+            }
+
+            saveLocalData();
+            renderStats();
+            closeModal('settingsModal');
+            showToast('تنظیمات اشتراک ذخیره شد');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (data.settings && Array.isArray(data.configs)) {
+                        settings = { ...defaultSettings, ...data.settings };
+                        configs = data.configs;
+                        saveLocalData();
+                        renderAll();
+                        closeModal('settingsModal');
+                        showToast('بکاپ با موفقیت بازیابی شد');
+                    } else {
+                        showToast('فرمت فایل بکاپ نامعتبر است');
+                    }
+                } catch {
+                    showToast('خطا در خواندن فایل JSON');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        document.getElementById('clearAllConfigsBtn').addEventListener('click', () => {
+            if (!isAdmin) return;
+            configs = [];
+            saveLocalData();
+            renderConfigs();
+            closeModal('settingsModal');
+            showToast('تمام کانفیگ‌ها حذف شدند');
+        });
+
+        document.getElementById('openAddConfigBtn').addEventListener('click', () => {
+            if (!isAdmin) return;
+            document.getElementById('configInput').value = '';
+            openModal('addConfigModal');
+        });
+
+        document.getElementById('saveConfigsBtn').addEventListener('click', () => {
+            if (!isAdmin) return;
+            const raw = document.getElementById('configInput').value;
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 5);
+            if (lines.length === 0) return showToast('لطفاً حداقل یک لینک معتبر وارد کنید');
+
+            lines.forEach(uri => {
+                configs.unshift({
+                    id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    uri
+                });
+            });
+            saveLocalData();
+            renderConfigs();
+            closeModal('addConfigModal');
+            showToast(`${lines.length} کانفیگ اضافه شد`);
+        });
+
+        document.getElementById('copyAllBtn').addEventListener('click', () => {
+            if (configs.length === 0) return showToast('کانفیگی برای کپی وجود ندارد');
+            copyText(configs.map(c => c.uri).join('\n'), 'تمام کانفیگ‌ها کپی شدند!');
+        });
+
+        document.getElementById('qrCopyBtn').addEventListener('click', () => {
+            if (currentQrUri) copyText(currentQrUri, 'لینک کانفیگ کپی شد!');
+        });
+
+        // مقداردهی اولیه
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'light';
+            applyTheme(savedTheme);
+            initData();
+            updateAdminUI();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
